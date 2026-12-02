@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Système">
+<meta name="theme-color" content="#02050c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Système · Protocole CR7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un "Système" de jeu froid et précis, mais beau : une interface de chasseur qu'on a envie d'ouvrir chaque matin
+   IDEA: l'écran holographique d'un chasseur : fenêtres de verre aux bords lumineux, badge de rang hexagonal, notifications plein écran
+   PICTURE: badge de rang + hexagone de stats + anneau de progression de la quête du jour, en haut
+   COLOUR and TYPE: nuit abyssale, bleu électrique et cyan glacé, or pour les records, rouge pour boss et pénalités ; Chakra Petch + Inter
+   LAYOUT: statut | quête, portail, donjon, dépassement, plan ; barre d'onglets en bas sur téléphone */
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf1fb,#02050c);--bg2:light-dark(#dbe7f7,#06101f);--ink:light-dark(#0b1628,#e4efff);--mut:light-dark(#50627f,#8ea6c8);
+--pan:light-dark(#ffffffcc,#0a152ab8);--pan2:light-dark(#f5f9ffee,#0d1a33cc);--line:light-dark(#b8d2ee,#1c3b66);
+--acc:light-dark(#0b6fd8,#46c2ff);--acc2:light-dark(#2f4fe0,#6e8bff);--glow:light-dark(#0b6fd61a,#46c2ff33);
+--red:light-dark(#c8102e,#ff5470);--gold:light-dark(#a06c00,#ffd36b);--onacc:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+body{margin:0;padding-top:env(safe-area-inset-top);-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background:radial-gradient(900px 600px at 85% -10%,light-dark(#b9d8ff,#0d3a7a) 0,transparent 60%),radial-gradient(800px 600px at -10% 30%,light-dark(#cfe0ff,#0a2556) 0,transparent 60%),radial-gradient(700px 500px at 60% 110%,light-dark(#d7ecff,#062a4a) 0,transparent 60%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:light-dark(.25,.55);
+background-image:radial-gradient(1px 1px at 20px 30px,var(--acc) 50%,transparent 51%),radial-gradient(1px 1px at 120px 80px,var(--ink) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 70px 150px,var(--acc) 50%,transparent 51%);background-size:180px 180px}
+.band{padding:clamp(14px,2.6vw,30px) max(4.5vw,16px,env(safe-area-inset-right));max-width:1240px;margin:auto}
+h1,h2,h3,.sys,.btn,nav a{font-family:"Chakra Petch",sans-serif}
+h1{font-size:clamp(32px,5.4vw,52px);line-height:1.02;margin:6px 0 8px;text-wrap:balance;background:linear-gradient(100deg,var(--ink) 30%,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:25px;line-height:1.12;margin:0 0 6px}h3{font-size:18px;margin:0}
+.sub{color:var(--mut);margin:0;max-width:66ch}.small{font-size:13px;color:var(--mut)}
+.sysl{color:var(--acc);font:700 14px "Chakra Petch";margin:0;display:flex;align-items:center;gap:8px}
+.sysl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.3}}
+/* navigation */
+nav{display:flex;gap:6px;justify-content:center;padding:10px 16px;margin-top:calc(-1 * env(safe-area-inset-top));padding-top:calc(10px + env(safe-area-inset-top));position:sticky;top:0;z-index:8;background:light-dark(#eaf1fbd9,#02050cd0);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;min-height:44px;display:flex;align-items:center;gap:8px;transition:color .2s,background .2s}
+nav a svg{width:18px;height:18px;flex:none}
+nav a{position:relative}.bd{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;display:none}.bd.r{display:block;background:var(--red);box-shadow:0 0 8px var(--red)}.bd.y{display:block;background:var(--gold);box-shadow:0 0 8px var(--gold)}.bd.b{display:block;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.view{display:none}.view.cur{display:block}
+.home{max-width:620px;margin:clamp(8px,4vh,40px) auto 0;padding-top:30px}
+.home .sysl{margin-bottom:16px}
+.hs{cursor:pointer}.hs:hover .hl,.hs:focus .hl{filter:drop-shadow(0 0 6px currentColor)}.hs:focus{outline:none}.hs:focus-visible .hit{stroke:var(--gold);stroke-width:2}
+.sdw::before,.sdw::after{display:none}.sdw .tag{position:static;display:inline-block}.sdw{text-align:left!important;max-width:520px!important;max-height:88vh;overflow:auto}
+.sdh{display:flex;align-items:center;gap:16px;margin-top:4px}.sdv{font:700 56px/1 "Chakra Petch"}
+.tier{display:inline-block;font:700 12px "Chakra Petch";padding:2px 10px;border-radius:999px;color:#06101f;margin-top:4px}
+.sdw h3{margin-top:18px;font-size:15px;color:var(--mut)}
+.calc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font:700 15px "Chakra Petch"}.calc span{padding:6px 10px;border-radius:8px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line)}
+.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}.tl div{font-size:11px;text-align:center;padding:6px 2px;border-radius:8px;background:var(--pan2);color:var(--mut);line-height:1.3}.tl div b{display:block;font:700 12px "Chakra Petch";color:var(--ink)}.tl div.me{box-shadow:inset 0 0 0 2px var(--c);color:var(--ink)}
+.hexbig{display:block;width:100%;max-width:460px;height:auto;margin:22px auto 4px;overflow:visible}
+nav a:hover,nav a.on{color:var(--ink);background:var(--glow)}nav a.on{color:var(--acc)}
+/* fenêtres */
+.win{position:relative;border-radius:14px;padding:24px 22px 22px;border:1px solid transparent;
+background:linear-gradient(var(--pan),var(--pan)) padding-box,linear-gradient(140deg,color-mix(in srgb,var(--acc) 80%,transparent),color-mix(in srgb,var(--line) 70%,transparent) 35%,color-mix(in srgb,var(--line) 50%,transparent) 65%,color-mix(in srgb,var(--acc2) 70%,transparent)) border-box;
+backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px -25px light-dark(#1b3e7a55,#000),0 0 40px -10px var(--glow);animation:in .55s cubic-bezier(.2,.8,.2,1) both}
+.win::before,.win::after{content:"";position:absolute;width:18px;height:18px;pointer-events:none}
+.win::before{top:-1px;right:-1px;border-top:2px solid var(--acc);border-right:2px solid var(--acc);border-top-right-radius:14px}
+.win::after{bottom:-1px;left:-1px;border-bottom:2px solid var(--acc);border-left:2px solid var(--acc);border-bottom-left-radius:14px}
+.tag{position:absolute;top:-12px;left:18px;background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--onacc);padding:2px 12px;border-radius:999px;font:700 12px "Chakra Petch";box-shadow:0 4px 14px -4px var(--acc)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:20px}
+/* statut */
+.st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.rk{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:118px;aspect-ratio:.88;
+clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,var(--acc),var(--acc2) 60%,var(--gold));
+font:700 58px/.9 "Chakra Petch";color:#fff;text-shadow:0 0 20px var(--acc)}
+.rk::before{content:"";position:absolute;inset:3px;z-index:-1;clip-path:inherit;background:radial-gradient(circle at 50% 30%,#163a7a,#050b1a 75%)}
+.rk small{display:block;font-size:11px;color:#9fc4ff;text-shadow:none;margin-top:6px;letter-spacing:.08em}
+.lv{font:700 26px "Chakra Petch"}.lv span{color:var(--acc)}
+.bar{position:relative;height:12px;border-radius:999px;overflow:hidden;margin:10px 0 6px;background:var(--glow);box-shadow:inset 0 0 0 1px var(--line)}
+.bar i{position:relative;display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--acc2),var(--acc));box-shadow:0 0 14px var(--acc);transition:width .7s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff88,transparent);transform:translateX(-100%);animation:shine 2.8s infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.radar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;margin-top:16px}
+.radar svg{width:100%;max-width:250px;height:auto;display:block;margin:auto;overflow:visible}
+.sl{display:grid;gap:9px}
+.sr{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:14px}
+.sr i{height:6px;border-radius:999px;background:var(--glow);overflow:hidden;position:relative}
+.sr i::after{content:"";position:absolute;inset:0;width:var(--w);border-radius:inherit;background:var(--c);box-shadow:0 0 8px var(--c)}
+.sr b{font-family:"Chakra Petch";text-align:right;color:var(--c)}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+.chip{border-radius:10px;padding:8px 10px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;color:var(--mut);display:grid;gap:1px}
+.nxt{margin-top:16px;display:grid;gap:6px}.nxt a{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 14px;border-radius:10px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font-size:14px}.nxt a:hover{box-shadow:inset 0 0 0 1px var(--acc)}.nxt a b{font-family:"Chakra Petch";color:var(--acc);text-align:right}
+.chip b{font:700 19px "Chakra Petch";color:var(--ink)}
+/* quête */
+.qh{display:flex;gap:18px;align-items:center}
+.ring{width:104px;height:104px;flex:none;filter:drop-shadow(0 0 10px var(--glow))}
+.q{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.q label{display:flex;gap:12px;align-items:center;min-height:50px;cursor:pointer;padding:6px 12px;border-radius:10px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,box-shadow .2s}
+.q label:hover{box-shadow:inset 0 0 0 1px var(--acc)}
+.q input,.dx input{appearance:none;-webkit-appearance:none;width:24px;height:24px;flex:none;margin:0;border-radius:7px;border:2px solid var(--line);background:transparent;cursor:pointer;display:grid;place-content:center;transition:all .2s}
+.q input:checked,.dx input:checked{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;box-shadow:0 0 12px var(--acc)}
+.q input:checked::after,.dx input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.dx input:disabled{opacity:.35;cursor:default}
+.q .n{margin-left:auto;font:700 17px "Chakra Petch";white-space:nowrap}
+.q li.ok label{background:color-mix(in srgb,var(--acc) 10%,var(--pan2))}
+.q li.ok .t{text-decoration:line-through;color:var(--mut)}.q li.ok .n{color:var(--mut)}
+.q .s{font:700 11px "Chakra Petch";color:var(--c);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);padding:1px 7px;border-radius:999px;white-space:nowrap}
+.alert{border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px;border:1px solid}
+.alert b{font-family:"Chakra Petch"}
+.pen{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}.pen b{color:var(--red)}
+.urg{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}.urg b{color:var(--gold)}
+.qs{margin:14px 0 0;font:700 15px "Chakra Petch"}.qs.w{color:var(--red)}.qs.d{color:var(--gold)}
+/* boutons */
+.btn{font-weight:700;font-size:15px;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:linear-gradient(100deg,var(--acc2),var(--acc));color:var(--onacc);cursor:pointer;box-shadow:0 8px 22px -8px var(--acc);transition:transform .15s,box-shadow .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 28px -8px var(--acc)}.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.g{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.act{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* donjon */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 16px;padding:5px;border-radius:12px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line)}
+.days button{font:700 14px "Chakra Petch";min-height:42px;background:transparent;color:var(--mut);border:0;border-radius:8px;cursor:pointer;position:relative}
+.days button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 4px 14px -4px var(--acc)}
+.days button.td::after{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.dx{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.dx li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line)}
+.dx .r{font:700 15px "Chakra Petch";white-space:nowrap;text-align:right;color:var(--acc)}.dx .alt{font-size:13px;color:var(--mut)}
+.dx .nm{font-weight:600}.dx li.ok .nm{color:var(--mut);text-decoration:line-through}
+.dx .dot{width:10px;height:10px;transform:rotate(45deg);background:var(--red);box-shadow:0 0 8px var(--red);margin:0 7px}
+/* boss */
+.boss{background:linear-gradient(color-mix(in srgb,var(--red) 8%,var(--pan)),var(--pan)) padding-box,linear-gradient(140deg,var(--red),transparent 40%,transparent 60%,var(--red)) border-box;box-shadow:0 0 60px -10px color-mix(in srgb,var(--red) 45%,transparent)}
+.boss::before,.boss::after{border-color:var(--red)}.boss .tag{background:var(--red);box-shadow:0 4px 14px -4px var(--red)}
+.boss h2{color:var(--red);font-size:clamp(28px,4.5vw,42px);text-shadow:0 0 24px color-mix(in srgb,var(--red) 60%,transparent)}
+.boss .btn{background:linear-gradient(100deg,#b3122e,var(--red));box-shadow:0 8px 22px -8px var(--red)}
+.boss .dx .r{color:var(--red)}
+/* dépassement */
+.dep{background:linear-gradient(color-mix(in srgb,var(--gold) 6%,var(--pan)),var(--pan)) padding-box,linear-gradient(140deg,var(--gold),transparent 40%,transparent 60%,var(--gold)) border-box;box-shadow:0 0 60px -12px color-mix(in srgb,var(--gold) 40%,transparent)}
+.dep::before,.dep::after{border-color:var(--gold)}.dep .tag{background:linear-gradient(90deg,#c98a00,var(--gold));color:#201400}
+.dep .btn{background:linear-gradient(100deg,#c98a00,var(--gold));color:#201400;box-shadow:0 8px 22px -8px var(--gold)}.dep .btn.g{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:10px}
+.tests{display:grid;gap:8px}
+.tests label{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.tests input,.evt input{font:600 17px "Chakra Petch";min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;text-align:center}
+.tests input:focus,.evt input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow);outline:0}
+.tests .pr{grid-column:1/-1;font-size:13px;color:var(--mut);font-weight:400}.tests .pr b{color:var(--gold)}
+.cd{font:700 clamp(48px,7vw,72px)/1 "Chakra Petch";background:linear-gradient(180deg,var(--gold),#c98a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.res{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.res li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line)}
+.res li>span:last-child{font:700 16px "Chakra Petch";white-space:nowrap}.res .up{color:var(--gold)}
+.fig{position:relative;min-height:230px;margin-top:10px;border-radius:12px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{font:600 13px "Chakra Petch";min-height:36px;padding:0 12px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:transparent;color:var(--mut);border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--gold);color:#201400;box-shadow:none}
+.err{color:var(--red);font-size:14px;margin:8px 0 0;min-height:1em}
+/* plan */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:22px}
+.ph h3{color:var(--acc)}.ph.cur h3{color:var(--gold)}.ph p{margin:8px 0 0;font-size:15px}
+.ph.cur{background:linear-gradient(color-mix(in srgb,var(--gold) 8%,var(--pan)),var(--pan)) padding-box,linear-gradient(140deg,var(--gold),transparent 50%,var(--gold)) border-box}
+.ph.cur::before,.ph.cur::after{border-color:var(--gold)}
+.here{display:inline-block;font:700 11px "Chakra Petch";color:#201400;background:var(--gold);padding:2px 9px;border-radius:999px;margin-bottom:8px}
+ul.l{margin:10px 0 0;padding-left:0;list-style:none;display:grid;gap:8px}
+ul.l li{position:relative;padding-left:20px}ul.l li::before{content:"";position:absolute;left:2px;top:.6em;width:7px;height:7px;transform:rotate(45deg);background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:26px}
+/* overlay + toast */
+.ov{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,light-dark(#0b6fd633,#0a2c66cc),light-dark(#0b162899,#000000e6));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.ov.v{display:flex}.ov .win{max-width:460px;width:100%;text-align:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;padding:34px 24px 26px}
+.ov .sysl{justify-content:center}
+.ov h2{font-size:clamp(30px,7vw,44px);color:var(--acc);text-shadow:0 0 26px var(--acc);margin:10px 0}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--pan);backdrop-filter:blur(12px);border:1px solid var(--acc);border-radius:999px;padding:10px 20px;font:700 15px "Chakra Petch";color:var(--acc);box-shadow:0 0 30px var(--glow);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:9;max-width:90vw;text-align:center}
+.toast.v{opacity:1;transform:translateX(-50%) translateY(-4px)}
+/* éveil */
+#eveil{display:none}body.pre #eveil{display:block}body.pre nav,body.pre .band:not(#eveil){display:none}
+#eveil .win{padding:30px clamp(18px,4vw,40px)}
+.evt{display:grid;gap:8px;margin-top:20px}
+.evt label{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:4px 16px;align-items:center;padding:14px;border-radius:12px;background:var(--pan2);box-shadow:inset 0 0 0 1px var(--line)}
+.evt b{font-family:"Chakra Petch";font-size:17px}.evt .how{grid-column:1;font-size:13px;color:var(--mut)}
+.evt input{grid-row:1/3;grid-column:2}
+.evr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;margin-top:20px}
+.lt{font:700 15px "Chakra Petch";color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:7px;text-align:center;width:1.9em;display:inline-block;margin-left:8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:860px){.top,.two,.dg{grid-template-columns:1fr}}
+@media(max-width:899px){nav{margin-top:0;position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:space-around;gap:0;border-bottom:0;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ nav a{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;border-radius:10px;min-height:52px;justify-content:center}
+ nav a svg{width:22px;height:22px}body{padding-bottom:84px}.toast{bottom:96px}html{scroll-padding-top:16px}}
+@media(max-width:600px){.days{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px}.days button{font-size:12px;padding:0}
+ .win{padding:22px 14px 16px}.radar{grid-template-columns:1fr}.chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rk{width:96px;font-size:46px}.st{gap:14px}
+ .dx li{grid-template-columns:auto minmax(0,1fr);padding:10px 12px}.dx .r{grid-column:2;text-align:left}
+ .tests label{grid-template-columns:minmax(0,1fr) 96px}.evt label{grid-template-columns:minmax(0,1fr) 100px}.evr{grid-template-columns:1fr;justify-items:start}
+ .q label{padding:6px 10px;gap:10px}.ring{width:88px;height:88px}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><a href="#statut" data-v="statut"><i class="bd" id="bd_statut"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Statut</a><a href="#quete" data-v="quete"><i class="bd" id="bd_quete"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Quête</a><a href="#donjon" data-v="donjon"><i class="bd" id="bd_donjon"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16M18 4v16M3 8h6M15 8h6M3 16h6M15 16h6M9 12h6"/></svg>Donjon</a><a href="#depassement" data-v="depassement"><i class="bd" id="bd_depassement"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Records</a><a href="#plan" data-v="plan"><i class="bd" id="bd_plan"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Plan</a></nav>
+
+<div class="band" id="eveil"><section class="win"><span class="tag">TEST D'ÉVEIL</span>
+  <p class="sysl" style="margin-top:6px">[ SYSTÈME ] Avant de commencer, le Système doit mesurer ton potentiel.</p>
+  <h1>Test d'éveil</h1>
+  <p class="sub">Fais les 5 tests reposé, après 10 min d'échauffement. Une seule tentative chacun, technique propre, 5 min de repos entre deux tests. Note tes perfs : le Système te donnera ton rang et ton niveau de départ.</p>
+  <div id="evbox"></div></section></div>
+
+<div class="band view" id="statut">
+  <section class="win home" aria-label="Statut">
+    <span class="tag">STATUT</span>
+    <p class="sysl">[ SYSTÈME ] Statut du joueur</p>
+    <div class="st">
+      <div class="rk" id="rk">E<small>RANG</small></div>
+      <div><div class="lv">Niveau <span id="lv">1</span></div>
+        <div class="bar"><i id="xpb" style="width:0"></i></div>
+        <div class="small" id="xpt"></div><div class="small" id="nx"></div></div>
+    </div>
+    <svg id="hex" class="hexbig" viewBox="0 0 300 270" aria-label="Hexagone des stats"></svg>
+    <p class="small" style="text-align:center;margin:6px 0 0">Touche une stat pour voir ce qu'elle veut dire.</p>
+  </section>
+</div>
+
+<div class="band view" id="quete">
+  <section class="win" aria-label="Quête quotidienne">
+    <span class="tag">QUÊTE QUOTIDIENNE</span>
+    <div id="alerts"></div>
+    <div class="qh"><svg class="ring" id="ring" viewBox="0 0 120 120"></svg>
+      <div><h2 id="qt" style="font-size:22px"></h2><p class="small" style="margin:0">À finir avant minuit. Tu peux fractionner sur la journée.</p></div></div>
+    <ul class="q" id="quest"></ul>
+    <p id="qs" class="qs"></p>
+  </section>
+</div>
+
+<div class="band view" id="donjon">
+  <div id="bossbox"></div>
+  <section class="win">
+    <span class="tag">DONJON DU JOUR</span>
+    <h2 id="dt"></h2><p class="sub" id="dd"></p>
+    <div class="days" id="days"></div>
+    <ul class="dx" id="dx"></ul>
+    <div class="act"><button class="btn" id="clr">Donjon nettoyé · +60 XP</button><span class="small" id="clrm"></span></div>
+  </section>
+</div>
+
+<div class="band view" id="depassement">
+  <section class="win dep">
+    <span class="tag">ÉPREUVE DE DÉPASSEMENT</span>
+    <div id="depbox"></div>
+  </section>
+</div>
+
+<div class="band view" id="plan">
+  <h1>Protocole CR7 · ère 2008–2009</h1>
+  <p class="sub">Sec, explosif, épaules larges, taille fine, jambes de sprinteur. Monte du rang E au rang S.</p>
+  <section class="win" style="margin-top:26px"><span class="tag">TA PROGRESSION</span>
+    <div class="chips" id="chips" style="margin-top:4px"></div><div class="nxt" id="nxt"></div></section>
+  <h2 style="margin-top:34px">Les 4 arcs du protocole</h2>
+  <div class="grid" id="phases"></div>
+  <div class="two">
+    <section class="win"><span class="tag">CIBLE</span><h3>Le physique visé</h3>
+      <ul class="l"><li>Très sec : abdos visibles toute l'année, pas « gonflé ».</li>
+      <li>Épaules et pecs pleins, taille fine : le V vient du dos et des deltoïdes.</li>
+      <li>Cuisses, fessiers et mollets puissants : c'est un sprinteur avant tout.</li>
+      <li>Explosivité : sprint, détente, changements de direction.</li></ul>
+      <p class="small">Réaliste : premiers vrais changements en 3 mois, physique très proche en 12 à 18 mois de régularité.</p></section>
+    <section class="win"><span class="tag">POTIONS · NUTRITION</span><h3>Ce qui fait la sèche</h3>
+      <ul class="l"><li>Protéines à chaque repas : environ 1,6 à 2 g par kg de poids de corps par jour.</li>
+      <li>Base : poisson, poulet, œufs, riz, patate douce, légumes, fruits.</li>
+      <li>Arcs 1–2 : manger à ta faim. Arc 3 : léger déficit, environ 300 à 400 kcal sous ta maintenance.</li>
+      <li>Zéro soda, zéro alcool. 2,5 L d'eau minimum, plus s'il fait chaud.</li>
+      <li>Sommeil 8 h : c'est là que tu montes de niveau.</li></ul></section>
+  </div>
+  <section class="win" style="margin-top:24px"><span class="tag">RÈGLES DU SYSTÈME</span>
+    <ul class="l">
+      <li><b>Surcharge progressive :</b> chaque semaine, +1 rep ou un peu plus de charge sur les exos principaux.</li>
+      <li><b>Technique d'abord :</b> 1 à 2 reps en réserve, jamais d'échec sur squat ou soulevé.</li>
+      <li><b>Douleur articulaire</b> (pas la fatigue musculaire) = tu arrêtes l'exercice.</li>
+      <li><b>Quête d'urgence :</b> certains jours au hasard (15 à 25 par an), la quête est doublée. XP doublée aussi.</li>
+      <li><b>Portails :</b> tous les 5 niveaux, un donjon de boss s'ouvre. Il durcit à chaque portail.</li>
+      <li><b>Dépassement :</b> toutes les 2 semaines, tests max. Bats tes records pour gagner de l'XP et des stats.</li>
+      <li>Les données restent dans ce navigateur uniquement.</li>
+    </ul>
+    <div class="act"><button class="btn g" id="rst">Réinitialiser</button><span class="small" id="rstm"></span></div>
+  </section>
+  <section class="win" style="margin-top:24px"><span class="tag">SAUVEGARDE</span><h3>Transférer ta progression</h3>
+    <p class="small">Ta progression est enregistrée sur cet appareil. Pour la passer sur un autre (PC vers iPhone), copie ton code ici puis colle-le sur l'autre appareil.</p>
+    <div class="act"><button class="btn g" id="bkc">Copier mon code</button><span class="small" id="bkm"></span></div>
+    <textarea id="bki" rows="3" placeholder="Colle ici un code de sauvegarde" style="width:100%;margin-top:12px;font:14px Inter;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></textarea>
+    <div class="act"><button class="btn" id="bkl">Charger ce code</button></div>
+  </section>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="win"><span class="tag">NOTIFICATION</span>
+  <p class="sysl" style="margin-top:6px">[ SYSTÈME ]</p><h2 id="ovt"></h2><p id="ovp" class="sub" style="margin:0 auto 6px"></p>
+  <div class="act" style="justify-content:center"><button class="btn" id="ovc">Accepter</button></div></div></div>
+<div class="ov" id="sd" role="dialog" aria-modal="true" aria-labelledby="sdt"><div class="win sdw"><span class="tag" id="sdtag">STAT</span><div id="sdc"></div>
+  <div class="act" style="justify-content:center"><button class="btn" id="sdx">Fermer</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const RANKS=[["E",1],["D",8],["C",16],["B",26],["A",38],["S",52]];
+const QV=[[30,40,30,60,2],[40,60,40,90,3],[60,80,60,120,4],[80,100,80,150,5],[100,100,100,180,7],[100,100,100,180,10]];
+const fmt=s=>s>=60?Math.floor(s/60)+" min"+(s%60?" "+(s%60):""):s+" s";
+const ftime=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+const SC={FOR:"#ff8a5c",AGI:"#46c2ff",END:"#6e8bff",VIT:"#ff5c93",DIS:"#ffc94d",PER:"#b48cff"};
+const STN={FOR:"Force",AGI:"Agilité",END:"Endurance",VIT:"Vitalité",DIS:"Discipline",PER:"Perception"};
+const DAYS=[
+ {k:"Lun",t:"Jambes & explosivité",d:"La base du sprinteur. Repos 2 min sur les gros exos.",s:"AGI",x:[["Squat barre","4 × 6–8","Squat bulgare lesté sac à dos"],["Fentes bulgares","3 × 10 / jambe","Poids du corps, tempo lent"],["Soulevé de terre roumain","3 × 8","Hip thrust sur canapé 3 × 15"],["Box jumps / sauts groupés","4 × 5","Sauts groupés"],["Sprints 30 m","6 ×, retour marché","Idem"],["Mollets debout","4 × 15","Sur une marche, unilatéral"]]},
+ {k:"Mar",t:"Poussée · pecs & épaules",d:"Construire le haut du V.",s:"FOR",x:[["Développé couché","4 × 6–8","Pompes déclinées lestées"],["Développé militaire haltères","4 × 8","Pompes pike"],["Dips","3 × max −2","Entre deux chaises"],["Élévations latérales","4 × 12–15","Bouteilles d'eau / élastique"],["Pompes explosives","3 × 8","Idem"],["Extensions triceps","3 × 12","Pompes diamant"]]},
+ {k:"Mer",t:"Vitesse & abdos",d:"10 min de gammes avant (talons-fesses, montées de genoux, pas chassés).",s:"AGI",x:[["Sprints 60 m","8 ×, récup 90 s","En côte si possible"],["Navettes 5-10-5","6 ×","Idem"],["Relevés de jambes suspendu","3 × 12","Au sol"],["Crunch","3 × 20","Idem"],["Gainage latéral","3 × 30 s / côté","Idem"],["Mountain climbers","3 × 30 s","Idem"]]},
+ {k:"Jeu",t:"Tirage · dos & bras",d:"Le dos large fait paraître la taille fine.",s:"FOR",x:[["Tractions","5 × max (lest au-delà de 12)","Barre de porte ou parc"],["Rowing haltère / barre","4 × 8","Rowing sac à dos"],["Australian rows","3 × 10–12","Sous une table solide"],["Face pulls / oiseau","3 × 15","Élastique"],["Curl biceps","3 × 10","Sac à dos / élastique"],["Gainage","3 × 1 min","Idem"]]},
+ {k:"Ven",t:"Full body athlète",d:"Puissance + gainage. Court et intense.",s:"END",x:[["Kettlebell swing (ou épaulé si tu maîtrises)","4 × 15","Swing sac lesté"],["Goblet squat","3 × 8","Squat sauté 3 × 10"],["Pompes + tractions enchaînées","3 × max","Idem"],["Fentes sautées","3 × 8 / jambe","Idem"],["Farmer walk","3 × 30 m","Deux sacs lourds"],["Circuit abdos de mercredi","× 2","Idem"]]},
+ {k:"Sam",t:"Raid terrain",d:"Ballon, five ou footing. Garde ça fun.",s:"PER",x:[["Match foot / five","60–90 min",""],["Ou footing","5–8 km facile",""],["Accélérations en fin de footing","5 × 80 m",""],["Jonglage / conduite de balle","15 min",""]]},
+ {k:"Dim",t:"Repos · régénération",d:"Le Système ne punit pas le repos. Il punit l'excès.",s:"VIT",x:[["Mobilité hanches / épaules","20 min",""],["Étirements","15 min",""],["Marche","30–45 min",""],["Préparer les repas de la semaine","",""]]}];
+const PH=[["Arc 1 · Éveil",1,4,"Apprendre les mouvements, charges modérées, installer l'habitude. Objectif : zéro jour raté."],
+ ["Arc 2 · Donjons",5,16,"Prise de muscle : surcharge progressive chaque semaine, assez de protéines. Pecs, épaules, dos, cuisses."],
+ ["Arc 3 · Raid",17,28,"Sèche : léger déficit, 2 séances de sprint par semaine, on garde les charges pour garder le muscle."],
+ ["Arc 4 · Monarque",29,9999,"Maintien et explosivité : alterne 8 semaines de construction et 4 de sèche selon le miroir."]];
+const BOSS=[
+ {n:"Le Portail Rouge",d:"Endurance pure. Fractionne tractions, pompes et squats comme tu veux entre les deux courses.",x:[["Course","km",2],["Tractions (australiennes si besoin)","",30],["Pompes","",60],["Squats","",90],["Course","km",2]]},
+ {n:"Le Colosse",d:"Force. Enchaîne les tours, repos libre entre chaque, technique propre.",x:[["Tours : 5 tractions + 10 pompes + 15 squats","tours",5],["Sprints 60 m","×",6],["Gainage cumulé","s",120]]},
+ {n:"La Tour des Sprints",d:"Vitesse. Échauffement complet obligatoire, récup complète entre les sprints.",x:[["Gammes athlétiques","min",10,1],["Sprints 40 m","×",10],["Navettes 5-10-5","×",6],["Sauts groupés","",30],["Burpees","",40]]},
+ {n:"Le Roi du Terrain",d:"Tout le corps. Le plus long : bois, mange, et finis-le.",x:[["Burpees","",50],["Course","km",3],["Fentes","/ jambe",40],["Relevés de jambes","",60],["Gainage cumulé","s",180]]}];
+const TESTS=[["pmp","Pompes max (1 série)","reps",1,"FOR"],["trc","Tractions max (1 série)","reps",1,"FOR"],["gai","Gainage max","s",1,"VIT"],["sq1","Squats en 1 min","reps",1,"END"],["run","2 km chrono","m:ss",-1,"AGI"]];
+
+const $=id=>document.getElementById(id);
+const dk=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const pd=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const today=dk(new Date());const yd=new Date();yd.setDate(yd.getDate()-1);const yest=dk(yd);
+const KEY="systeme-cr7-v1";
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S)S={xp:0,st:{FOR:10,AGI:10,END:10,VIT:10,DIS:10,PER:10},day:today,done:{},dun:{},stk:0,last:null,pen:false,start:today};
+S.seed=S.seed||String(Math.random()).slice(2,10);S.boss=S.boss||{};S.dep=S.dep||[];S.dx=S.dx||{};S.best=S.best||0;
+let h=0;for(const c of today+S.seed)h=(h*31+c.charCodeAt(0))>>>0;h=Math.imul(h^(h>>>13),2654435761)>>>0;
+const URG=S.start<today&&h%100<7;const MUL=URG?2:1;
+if(S.day!==today){S.pen=S.start<today&&S.last!==yest;if(S.last!==yest)S.stk=0;S.day=today;S.done={};S.dx={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const days=Math.round((pd(today)-pd(S.start))/864e5);const week=Math.floor(days/7)+1;
+const cost=l=>100+20*(l-1);
+function lvl(){let l=1,x=S.xp;while(x>=cost(l)){x-=cost(l);l++}return[l,x]}
+const rankI=l=>{let r=0;RANKS.forEach((k,i)=>{if(l>=k[1])r=i});return r};
+let prevL=lvl()[0];
+const EV={pmp:[15,25,40,55,70],trc:[3,6,10,15,20],sq1:[30,40,50,60,70],gai:[45,90,150,210,300],run:[720,630,540,480,435]};
+const HOW={pmp:"Corps gainé, poitrine à 5 cm du sol, bras tendus en haut. Stop quand la technique casse.",trc:"Bras tendus en bas, menton au-dessus de la barre. 0 si aucune.",gai:"Sur les avant-bras, corps aligné. Stop quand les hanches tombent. En secondes.",sq1:"Cuisses parallèles au sol, chrono 60 s.",run:"2 km le plus vite possible, format 9:30. Si tu ne peux pas, mets 15:00."};
+const LET=["E","D","C","B","A","S"];
+const score=(k,v)=>EV[k].filter(t=>k==="run"?v<t:v>=t).length;
+const cum=L=>{let x=0;for(let i=1;i<L;i++)x+=cost(i);return x};
+function parseT(k,raw){raw=raw.trim().replace(",",".");if(raw==="")return NaN;if(k==="run"){const m=raw.match(/^(\d+)[:h'm ]?(\d{1,2})?$/);return m?(+m[1])*60+(+(m[2]||0)):NaN}const n=Math.round(Number(raw));return n>=0?n:NaN}
+let EVV=null;
+function renderEv(){
+ if(!EVV){$("evbox").innerHTML=`<form class="evt" id="evf">${TESTS.map(t=>`<label><b>${t[1]}</b><input id="e_${t[0]}" inputmode="${t[0]==="run"?"text":"numeric"}" placeholder="${t[2]}" autocomplete="off"><span class="how">${HOW[t[0]]}</span></label>`).join("")}
+ <p class="err" id="everr"></p><div class="act" style="margin:0"><button class="btn" type="submit">Analyser mes performances</button></div></form>`;
+  $("evf").onsubmit=e=>{e.preventDefault();const v={};for(const t of TESTS){const n=parseT(t[0],$("e_"+t[0]).value);if(!isFinite(n)){$("everr").textContent="Remplis « "+t[1]+" »"+(t[0]==="run"?" au format 9:30.":" (0 si tu n'y arrives pas).");return}v[t[0]]=n}EVV=v;renderEv();window.scrollTo(0,0)};return}
+ const sc=TESTS.map(t=>score(t[0],EVV[t[0]])),avg=sc.reduce((a,b)=>a+b,0)/sc.length,L=Math.min(45,1+Math.round(avg*8)),r=rankI(L);
+ $("evbox").innerHTML=`<div class="evr"><div class="rk">${RANKS[r][0]}<small>NIVEAU ${L}</small></div><div><h2>Éveil terminé</h2>
+ <p class="sub">Le Système t'attribue le rang ${RANKS[r][0]}, niveau ${L}. Tes perfs deviennent tes premiers records : la première épreuve de dépassement tombe dans 14 jours.${r>=4?" Le rang S ne se donne pas : il se mérite.":""}</p></div></div>
+ <ul class="res" style="margin-top:18px">${TESTS.map((t,i)=>`<li><span>${t[1]}</span><span>${show(t[0],EVV[t[0]])} <span class="lt">${LET[sc[i]]}</span></span></li>`).join("")}</ul>
+ <div class="act"><button class="btn" id="evgo">Entrer dans le Système</button><button class="btn g" id="evfix">Corriger mes perfs</button></div>`;
+ $("evfix").onclick=()=>{EVV=null;renderEv()};
+ $("evgo").onclick=()=>{const st={FOR:10,AGI:10,END:10,VIT:10,DIS:10,PER:10};TESTS.forEach((t,i)=>{st[t[4]]+=sc[i]*3});
+  S={xp:cum(L),st,day:today,done:{},dun:{},stk:0,last:null,pen:false,start:today,seed:S.seed,boss:{},dep:[{c:0,d:today,v:EVV}],dx:{},best:0,awake:1,wel:[RANKS[r][0],L]};
+  for(let k=5;k<=L;k+=5)S.boss[k]=1;save();location.reload()};
+}
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("v");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("v"),2400)}
+const Q=[];
+function notify(t,p){Q.push([t,p]);if(Q.length===1)showN()}
+function showN(){if(!Q.length){$("ov").classList.remove("v");return}$("ovt").textContent=Q[0][0];$("ovp").textContent=Q[0][1];$("ov").classList.add("v");$("ovc").focus()}
+$("ovc").onclick=()=>{Q.shift();showN()};
+
+function gain(x,stat){S.xp+=x;if(stat)S.st[stat]++;const[l]=lvl();
+ if(l>prevL){const a=rankI(prevL),b=rankI(l);
+  if(b>a)notify("RANG "+RANKS[b][0],"Tu es maintenant chasseur de rang "+RANKS[b][0]+". La quête quotidienne se renforce.");
+  else notify("NIVEAU "+l,"Le Système reconnaît ta progression.");
+  if(Math.floor(l/5)>Math.floor(prevL/5))notify("UN PORTAIL S'EST OUVERT","Un donjon de boss de niveau "+Math.floor(l/5)*5+" t'attend.");
+  prevL=l}}
+const qList=r=>{const v=QV[r],m=MUL;return[
+ ["p","Pompes",v[0]*m,"FOR"],["s","Squats",v[1]*m,"FOR"],["a","Relevés de jambes",v[2]*m,"END"],
+ ["g","Gainage",fmt(v[3]*m),"VIT"],["c","Course",v[4]*m+" km","AGI"],
+ ["e","Eau","2,5 L","DIS"],["z","Zéro soda / alcool","✓","DIS"],["n","Sommeil","8 h","VIT"]]};
+
+function hex(){const k=Object.keys(STN),vals=k.map(x=>S.st[x]),mx=Math.max(30,Math.max(...vals)*1.15),cx=150,cy=138,R=96;
+ const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+ let g=`<defs><radialGradient id="hg"><stop offset="0" stop-color="#46c2ff" stop-opacity=".15"/><stop offset="1" stop-color="#6e8bff" stop-opacity=".55"/></radialGradient></defs>`;for(let f=1;f<=4;f++)g+=`<polygon points="${k.map((_,i)=>pt(i,R*f/4).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1" opacity=".7"/>`;
+ k.forEach((_,i)=>{const p=pt(i,R);g+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="var(--line)" opacity=".6"/>`});
+ g+=`<polygon points="${vals.map((v,i)=>pt(i,R*v/mx).join(",")).join(" ")}" fill="url(#hg)" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 8px var(--acc))"/>`;
+ vals.forEach((v,i)=>{const p=pt(i,R*v/mx);g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${SC[k[i]]}" stroke="var(--bg)" stroke-width="1.5"/>`});
+ k.forEach((x,i)=>{const p=pt(i,R+22);g+=`<g class="hs" data-s="${x}" tabindex="0" role="button" aria-label="${STN[x]} ${S.st[x]}, voir le détail"><circle class="hit" cx="${p[0]}" cy="${p[1]+5}" r="30" fill="transparent"/><g class="hl" style="color:${SC[x]}"><text x="${p[0]}" y="${p[1]-2}" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="11" fill="var(--mut)">${STN[x].toUpperCase()}</text><text x="${p[0]}" y="${p[1]+15}" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="17" fill="${SC[x]}">${S.st[x]}</text></g></g>`});
+ $("hex").innerHTML=g}
+
+const SD={
+ FOR:{d:"Ta puissance musculaire, haut et bas du corps : ce qui te donne les épaules, les pecs et les cuisses.",g:["Pompes et squats de la quête : +1 chacun","Donjons Poussée (mar) et Tirage (jeu) : +1","Record battu en pompes ou tractions : +2","Boss vaincu : +3"],t:["pmp","trc"]},
+ AGI:{d:"Ta vitesse et ton explosivité : sprint, détente, changements de direction. Le cœur du style CR7.",g:["Course de la quête : +1","Donjons Jambes (lun) et Vitesse (mer) : +1","Record battu au 2 km : +2","Boss vaincu : +3"],t:["run"]},
+ END:{d:"Ton endurance musculaire et cardio : tenir l'effort longtemps sans baisser d'intensité.",g:["Relevés de jambes de la quête : +1","Donjon Full body (ven) : +1","Record battu en squats 1 min : +2","Boss vaincu : +3"],t:["sq1"]},
+ VIT:{d:"Ta solidité et ta récupération : gainage, sommeil, repos. C'est ce qui évite les blessures.",g:["Gainage et sommeil de la quête : +1 chacun","Dimanche repos validé : +1","Record battu au gainage : +2","Boss vaincu : +3"],t:["gai"]},
+ DIS:{d:"Ta régularité : faire le travail chaque jour, même sans envie. Pas de physique sans elle.",g:["Eau et zéro soda / alcool de la quête : +1 chacun","Pénalité purgée : +1","Boss vaincu : +3"],t:[]},
+ PER:{d:"Ta lecture du jeu et ta coordination avec le ballon.",g:["Raid terrain du samedi (foot, five, footing) : +1","Boss vaincu : +3"],t:[]}};
+const TIERS=[[10,"Éveillé","#8ea6c8"],[50,"Chasseur","#46c2ff"],[150,"Vétéran","#6e8bff"],[300,"Élite","#ffd36b"],[500,"Légende","#ff5c93"]];
+const tierOf=v=>{let t=TIERS[0];TIERS.forEach(z=>{if(v>=z[0])t=z});return t};
+function statSheet(k){const v=S.st[k],t=tierOf(v),inf=SD[k],last=S.dep.length?S.dep[S.dep.length-1]:null;
+ let real="";
+ if(inf.t.length&&last)real=`<h3>Ton niveau réel (dernier test)</h3><ul class="res">${inf.t.map(x=>{const T=TESTS.find(z=>z[0]===x),sc=score(x,last.v[x]);return`<li><span>${T[1]}</span><span>${show(x,last.v[x])} <span class="lt">${LET[sc]}</span></span></li>`}).join("")}</ul><p class="small">La lettre compare ta perf aux paliers du test d'éveil. C'est elle qui dit où tu en es vraiment.</p>`;
+ else if(k==="DIS")real=`<h3>Ton niveau réel</h3><ul class="res"><li><span>Série en cours</span><span>${S.stk} jour${S.stk>1?"s":""}</span></li></ul>`;
+ else real=`<p class="small" style="margin-top:14px">Pas de test chiffré pour cette stat : elle mesure le volume de travail accumulé.</p>`;
+ $("sdtag").textContent=STN[k].toUpperCase();
+ $("sdc").innerHTML=`<div class="sdh"><div class="sdv" style="color:${SC[k]}">${v}</div><div><h2 id="sdt" style="margin:0">${STN[k]}</h2><span class="tier" style="background:${t[2]}">${t[1]}</span></div></div>
+ <p class="sub" style="margin-top:12px">${inf.d}</p>
+ <h3>D'où vient ce ${v}</h3><div class="calc"><span>10 de base</span>+<span style="color:${SC[k]}">${v-10} gagnés</span></div>
+ <p class="small">Chaque point = un effort validé. Une stat ne mesure pas ta force brute : elle compte le travail que tu as accumulé.</p>
+ <h3>Comment la monter</h3><ul class="l">${inf.g.map(x=>`<li>${x}</li>`).join("")}</ul>
+ ${real}
+ <h3>Paliers</h3><div class="tl" style="--c:${SC[k]}">${TIERS.map(z=>`<div class="${z===t?"me":""}"><b>${z[1]}</b>${z[0]}+</div>`).join("")}</div>`;
+ $("sd").classList.add("v");$("sd").querySelector(".sdw").scrollTop=0;$("sdx").focus({preventScroll:true})}
+$("hex").addEventListener("click",e=>{const g=e.target.closest(".hs");if(g)statSheet(g.dataset.s)});
+$("hex").addEventListener("keydown",e=>{const g=e.target.closest(".hs");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();statSheet(g.dataset.s)}});
+$("sdx").onclick=()=>$("sd").classList.remove("v");
+$("sd").addEventListener("click",e=>{if(e.target.id==="sd")$("sd").classList.remove("v")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("sd").classList.remove("v")});
+function render(){
+ const[l,x]=lvl(),r=rankI(l);
+ $("rk").firstChild.textContent=RANKS[r][0];$("lv").textContent=l;
+ $("xpb").style.width=(x/cost(l)*100)+"%";$("xpt").textContent=x+" / "+cost(l)+" XP";
+ $("nx").textContent=r<5?"Rang "+RANKS[r+1][0]+" au niveau "+RANKS[r+1][1]:"Rang maximal. Maintiens-le.";
+ const smx=Math.max(30,...Object.values(S.st));void Object.keys(STN).map(k=>`<div class="sr" style="--c:${SC[k]};--w:${Math.round(S.st[k]/smx*100)}%"><span>${STN[k]}</span><i></i><b>${S.st[k]}</b></div>`).join("");
+ hex();
+ $("chips").innerHTML=`<span class="chip"><b>${S.stk} j</b>Série</span><span class="chip"><b>${week}</b>Semaine</span><span class="chip"><b>${Object.keys(S.boss).length}</b>Portails</span><span class="chip"><b>${S.best}</b>Records</span>`;
+ {const bl=bossLv(),open=bl>=5&&!S.boss[bl],dep=S.dep.some(z=>z.c===cycle);
+ $("nxt").innerHTML=`<a href="#donjon" data-v="donjon"><span>Donjon du jour</span><b>${S.dun[today]?"Nettoyé ✓":DAYS[tdi].t}</b></a><a href="#donjon" data-v="donjon"><span>${open?"Portail ouvert":"Prochain portail"}</span><b style="${open?"color:var(--red)":""}">${open?"Niveau "+bl+" · à vaincre":"Niveau "+(bl+5)}</b></a><a href="#depassement" data-v="depassement"><span>Épreuve de dépassement</span><b style="color:var(--gold)">${dep?"Dans "+left+" j":"Disponible · "+left+" j restants"}</b></a>`}
+ {const bl=bossLv(),setB=(id,c)=>{$("bd_"+id).className="bd"+(c?" "+c:"")};const qa=qList(r).every(i=>S.done[i[0]]);
+ setB("quete",qa?"":(URG||S.pen?"r":"b"));setB("donjon",bl>=5&&!S.boss[bl]?"r":S.dun[today]?"":"b");setB("depassement",S.dep.some(z=>z.c===cycle)?"":"y")}
+ const q=qList(r),n=q.filter(i=>S.done[i[0]]).length,all=n===q.length,C=2*Math.PI*50;
+ $("qt").textContent=(URG?"Quête d'urgence":"Préparation du corps")+" · Rang "+RANKS[r][0];
+ $("ring").innerHTML=`<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${all?"#ffd36b":"#46c2ff"}"/><stop offset="1" stop-color="${all?"#c98a00":"#6e8bff"}"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="var(--glow)" stroke-width="10"/><circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*n/q.length} ${C}" transform="rotate(-90 60 60)" style="transition:stroke-dasharray .4s"/><text x="60" y="68" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="26" fill="var(--ink)">${n}/${q.length}</text>`;
+ $("quest").innerHTML=q.map(i=>`<li class="${S.done[i[0]]?"ok":""}"><label><input type="checkbox" data-q="${i[0]}" ${S.done[i[0]]?"checked":""}><span class="t">${i[1]}</span><span class="s" style="--c:${SC[i[3]]}">${i[3]}</span><span class="n">${i[2]}</span></label></li>`).join("");
+ $("qs").className="qs "+(all?"d":"w");
+ $("qs").textContent=all?"Quête accomplie. Récompense reçue : +"+30*MUL+" XP bonus.":"Quête incomplète. Échec = pénalité demain.";
+ let al="";
+ if(URG)al+=`<div class="alert urg"><b>ALERTE · QUÊTE D'URGENCE</b><br>Aujourd'hui, la quête est doublée. L'XP aussi.</div>`;
+ if(S.pen)al+=`<div class="alert pen"><b>PÉNALITÉ</b><br>Quête d'hier non terminée. 30 burpees avant le reste.<div class="act" style="margin-top:8px"><button class="btn g" id="penok">Pénalité purgée</button></div></div>`;
+ $("alerts").innerHTML=al;if(S.pen)$("penok").onclick=()=>{S.pen=false;S.st.DIS++;save();render()};
+ renderBoss();renderDay();renderDep();renderPh();
+}
+
+const bossLv=()=>Math.floor(lvl()[0]/5)*5;
+function renderBoss(){
+ const L=bossLv();if(L<5||S.boss[L]){$("bossbox").innerHTML="";return}
+ const t=L/5,B=BOSS[(t-1)%4],f=Math.min(3,1+.25*(t-1));
+ const amt=e=>{if(e[3])return e[2]+" "+e[1];let v=e[2]*f;if(e[1]==="km")return(Math.round(v*2)/2)+" km";if(e[1]==="s")return fmt(Math.round(v/10)*10);v=Math.round(v);return e[1]==="×"?v+" ×":v+(e[1]?" "+e[1]:"")};
+ $("bossbox").innerHTML=`<section class="win boss" style="margin-bottom:30px"><span class="tag">PORTAIL · NIVEAU ${L}</span><h2>${B.n}</h2><p class="sub">${B.d}</p>
+ <ul class="dx" style="margin-top:10px">${B.x.map(e=>`<li><span class="dot"></span><span class="nm">${e[0]}</span><span class="r">${amt(e)}</span></li>`).join("")}</ul>
+ <p class="small">Un jour de repos ou à la place du donjon du jour. Puissance ×${f.toFixed(2).replace(".",",")}. Récompense : +250 XP et +3 dans toutes les stats.</p>
+ <div class="act"><button class="btn" id="bossok">Boss vaincu</button></div></section>`;
+ $("bossok").onclick=()=>{for(let k=5;k<=L;k+=5)S.boss[k]=1;Object.keys(S.st).forEach(k=>S.st[k]+=3);notify("BOSS VAINCU",B.n+" est tombé. +250 XP, toutes les stats +3.");gain(250);save();render()};
+}
+
+let sel=(new Date().getDay()+6)%7;const tdi=sel;
+function renderDay(){
+ $("days").innerHTML=DAYS.map((d,i)=>`<button data-d="${i}" class="${i===sel?"on":""} ${i===tdi?"td":""}" aria-pressed="${i===sel}">${d.k}</button>`).join("");
+ const d=DAYS[sel],isT=sel===tdi,dn=S.dx[today]||[];
+ $("dt").textContent=(isT?"Aujourd'hui · ":d.k+" · ")+d.t;$("dd").textContent=d.d;
+ $("dx").innerHTML=d.x.map((e,i)=>{const ok=isT&&dn.includes(i);return`<li class="${ok?"ok":""}"><input type="checkbox" data-x="${i}" ${ok?"checked":""} ${isT?"":"disabled"} aria-label="${e[0]}"><div><div class="nm">${e[0]}</div>${e[2]?`<div class="alt">Sans salle : ${e[2]}</div>`:""}</div><span class="r">${e[1]}</span></li>`}).join("");
+ const b=$("clr"),done=S.dun[today];
+ b.disabled=!isT||!!done;b.textContent=done&&isT?"Donjon nettoyé ✓":"Donjon nettoyé · +60 XP";
+ $("clrm").textContent=!isT?"Seul le donjon du jour se valide.":"Stat liée : "+STN[d.s];
+}
+
+const cycle=Math.floor(days/14),left=14-days%14;let ct="pmp";
+const best=(k,ex)=>{const t=TESTS.find(z=>z[0]===k);let b=null;S.dep.forEach(r=>{if(r===ex||r.v[k]==null)return;if(b===null||(t[3]>0?r.v[k]>b:r.v[k]<b))b=r.v[k]});return b};
+const show=(k,v)=>k==="run"?ftime(v):k==="gai"?fmt(v):String(v);
+function renderDep(){
+ const cur=S.dep.find(r=>r.c===cycle);let html="";
+ if(!cur){
+  const first=!S.dep.length;
+  html=`<div class="dg"><div><h2>${first?"Évaluation initiale":"Cycle "+(cycle+1)+" · Dépasse-toi"}</h2>
+  <p class="sub">${first?"Mesure tes maximums aujourd'hui. Dans 14 jours, le Système te demandera de les battre.":"Bats tes records. Chaque record battu : +50 XP et +2 dans la stat. Les 5 battus : bonus +150 XP."}</p>
+  <div class="cd" style="margin-top:14px">${left} j</div><p class="small">restants pour passer l'épreuve. Fais-la reposé, après un bon échauffement, pas le lendemain des jambes.</p></div>
+  <form class="tests" id="depf">${TESTS.map(t=>{const b=best(t[0]);return`<label>${t[1]}<input id="t_${t[0]}" inputmode="${t[0]==="run"?"text":"numeric"}" placeholder="${t[2]}" autocomplete="off"><span class="pr">${b===null?"Pas encore de record":`Record : <b>${show(t[0],b)}</b> · ${t[3]>0?"fais plus":"fais moins"}`}</span></label>`}).join("")}
+  <p class="err" id="derr"></p><div class="act" style="margin:0"><button class="btn" type="submit">Valider l'épreuve</button></div></form></div>`;
+ }else{
+  html=`<div class="dg"><div><h2>Épreuve du cycle ${cycle+1} terminée</h2><p class="sub">Prochaine épreuve de dépassement dans</p><div class="cd" style="margin-top:10px">${left} j</div>
+  <ul class="res">${TESTS.map(t=>{const p=best(t[0],cur),v=cur.v[t[0]],up=p!==null&&(t[3]>0?v>p:v<p);return`<li><span>${t[1]}</span><span class="${up?"up":""}">${show(t[0],v)}${up?" ▲ record":""}</span></li>`}).join("")}</ul></div>`;
+  html+=`<div>${chartBox()}</div></div>`;
+ }
+ if(!cur&&S.dep.length)html+=`<div style="margin-top:22px">${chartBox()}</div>`;
+ $("depbox").innerHTML=html;
+ if(!cur)$("depf").onsubmit=submitDep;
+ if(S.dep.length){$("ctabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;ct=b.dataset.t;renderDep()};drawChart()}
+}
+function chartBox(){return`<h3>Progression</h3><div class="tabs" id="ctabs" style="margin-top:8px">${TESTS.map(t=>`<button type="button" data-t="${t[0]}" class="${ct===t[0]?"on":""}">${t[1].split(" (")[0]}</button>`).join("")}</div><div class="fig"><svg id="chart"></svg></div>`}
+function drawChart(){const s=$("chart");if(!s)return;const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const pts=S.dep.filter(r=>r.v[ct]!=null).sort((a,b)=>a.c-b.c);if(!pts.length){s.innerHTML="";return}
+ const vs=pts.map(p=>p.v[ct]),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.2||Math.max(1,hi*.1),y0=lo-pad,y1=hi+pad;
+ const X=i=>pts.length<2?W/2:30+i*(W-60)/(pts.length-1),Y=v=>H-30-(v-y0)/(y1-y0)*(H-60);
+ let g=`<line x1="0" x2="${W}" y1="${H-30}" y2="${H-30}" stroke="var(--line)"/>`;
+ g+=`<polyline points="${pts.map((p,i)=>X(i)+","+Y(p.v[ct])).join(" ")}" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`;
+ const step=Math.ceil(pts.length/(W<520?5:10));
+ pts.forEach((p,i)=>{g+=`<circle cx="${X(i)}" cy="${Y(p.v[ct])}" r="5" fill="var(--gold)"/>`;if(i%step===0||i===pts.length-1)g+=`<text x="${X(i)}" y="${Y(p.v[ct])-12}" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="13" fill="var(--ink)">${show(ct,p.v[ct])}</text><text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mut)">C${p.c+1}</text>`});
+ if(ct==="run")g+=`<text x="${W-4}" y="14" text-anchor="end" font-size="12" fill="var(--mut)">plus bas = plus rapide</text>`;
+ s.innerHTML=g};
+ if(drawChart.ro)drawChart.ro.disconnect();drawChart.ro=new ResizeObserver(draw);drawChart.ro.observe(s)}
+function submitDep(e){e.preventDefault();const v={};
+ for(const t of TESTS){const n=parseT(t[0],$("t_"+t[0]).value);
+  if(!isFinite(n)){$("derr").textContent="Remplis « "+t[1]+" » (0 si tu n'y arrives pas"+(t[0]==="run"?", chrono au format 9:30":"")+").";return}
+  v[t[0]]=n}
+ const first=!S.dep.length;let rec=0;const up=[];
+ TESTS.forEach(t=>{const b=best(t[0]);if(b!==null&&(t[3]>0?v[t[0]]>b:v[t[0]]<b)){rec++;up.push(t[4])}});
+ S.dep.push({c:cycle,d:today,v});
+ if(first){notify("ÉVALUATION INITIALE","Tes records de départ sont enregistrés. Dans 14 jours, tu devras les battre.");gain(100)}
+ else{up.forEach(s=>{S.st[s]+=2});S.best+=rec;
+  if(rec===5)notify("DÉPASSEMENT TOTAL","Les 5 records sont tombés. +"+(20+50*5+150)+" XP.");
+  else if(rec)notify(rec+" RECORD"+(rec>1?"S":"")+" BATTU"+(rec>1?"S":""),"Tu as dépassé tes limites. +"+(20+50*rec)+" XP.");
+  else notify("AUCUN RECORD","Le Système note la stagnation. Sommeil, protéines, régularité. Reviens plus fort dans 14 jours. +20 XP.");
+  gain(20+50*rec+(rec===5?150:0))}
+ save();render()}
+
+function renderPh(){$("phases").innerHTML=PH.map(p=>{const c=week>=p[1]&&week<=p[2];return`<div class="win ph ${c?"cur":""}">${c?`<div class="here">TU ES ICI · SEMAINE ${week}</div>`:""}<h3>${p[0]}</h3><div class="small">${p[2]>999?"Semaine "+p[1]+" et après":"Semaines "+p[1]+" à "+p[2]}</div><p>${p[3]}</p></div>`}).join("")}
+
+$("quest").addEventListener("change",e=>{const k=e.target.dataset.q;if(!k)return;const r=rankI(lvl()[0]),q=qList(r),it=q.find(i=>i[0]===k);
+ const was=q.every(i=>S.done[i[0]]);
+ if(e.target.checked){S.done[k]=1;gain(10*MUL,it[3]);toast("+"+10*MUL+" XP · "+STN[it[3]]+" +1")}
+ else{delete S.done[k];S.xp=Math.max(0,S.xp-10*MUL);S.st[it[3]]=Math.max(10,S.st[it[3]]-1)}
+ const all=q.every(i=>S.done[i[0]]);
+ if(all&&!was){gain(30*MUL);if(S.last!==today){S.stk=S.last===yest?S.stk+1:1;S.last=today}notify(URG?"QUÊTE D'URGENCE ACCOMPLIE":"QUÊTE ACCOMPLIE","Récompense : +"+30*MUL+" XP bonus. Série : "+S.stk+" jour"+(S.stk>1?"s":"")+".")}
+ if(!all&&was){S.xp=Math.max(0,S.xp-30*MUL);if(S.last===today){S.stk=Math.max(0,S.stk-1);S.last=S.stk?yest:null}}
+ prevL=Math.min(prevL,lvl()[0]);save();render()});
+$("days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sel=+b.dataset.d;renderDay()});
+$("dx").addEventListener("change",e=>{const i=+e.target.dataset.x;const a=S.dx[today]||[];S.dx[today]=e.target.checked?[...a,i]:a.filter(z=>z!==i);save();renderDay()});
+$("clr").onclick=()=>{S.dun[today]=1;notify("DONJON NETTOYÉ",DAYS[tdi].t+" terminé. +60 XP, "+STN[DAYS[tdi].s]+" +1.");gain(60,DAYS[tdi].s);save();render()};
+$("bkc").onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);$("bkm").textContent="Code copié."}catch(e){$("bki").value=code;$("bki").select();$("bkm").textContent="Copie le texte ci-dessous."}};
+$("bkl").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("bki").value.trim()))));if(!o||typeof o.xp!=="number"||!o.st)throw 0;localStorage.setItem(KEY,JSON.stringify(o));location.reload()}catch(e){$("bkm").textContent="Code invalide.";toast("Code invalide")}};
+let arm=false;$("rst").onclick=()=>{if(!arm){arm=true;$("rst").textContent="Confirmer ?";$("rstm").textContent="Tout sera effacé.";setTimeout(()=>{arm=false;$("rst").textContent="Réinitialiser";$("rstm").textContent=""},4000);return}
+ try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("cur",e.id===v));document.querySelectorAll("nav a").forEach(a=>{const on=a.dataset.v===v;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});window.scrollTo(0,0);if(v==="depassement")renderDep()}
+document.addEventListener("click",e=>{const a=e.target.closest("a[data-v]");if(!a)return;e.preventDefault();go(a.dataset.v)});
+go("statut");
+save();
+if(!S.awake){document.body.classList.add("pre");renderEv()}else{render();if(S.wel){notify("ÉVEIL CONFIRMÉ","Bienvenue, chasseur de rang "+S.wel[0]+". Niveau "+S.wel[1]+". Ta première quête t'attend.");delete S.wel;save()}}
+}
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>

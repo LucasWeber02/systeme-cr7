@@ -1,0 +1,17 @@
+{
+  "name": "Système · Protocole CR7",
+  "short_name": "Système",
+  "description": "Programme d'entraînement façon Solo Leveling, objectif physique CR7 2008-2009.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#02050c",
+  "theme_color": "#02050c",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
